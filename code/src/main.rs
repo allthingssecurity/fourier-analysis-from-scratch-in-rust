@@ -1,15 +1,17 @@
 //! tarang: sounds, and the tones that are in them.
 mod ask;
+mod fast;
 mod mix;
 mod pair;
 mod phone;
 mod sound;
 
+use fast::ask_all;
 use mix::{add, string};
-use pair::{ask_all, back, loudest};
+use pair::{back, loudest};
 use sound::{RATE, height, read, tone, write};
 use std::process::exit;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// One small tone in eight numbers, rounded to whole numbers.
 fn small(turns: f64, loud: f64) -> Vec<f64> {
@@ -88,6 +90,25 @@ fn run(words: &[&str]) -> Result<(), String> {
                 println!("{turns:7.1} turns a second, loudness {loud:.3}");
             }
         }
+        ["race"] => {
+            for count in [1000, 4000, 16000] {
+                let list = string(220.0, count as f64 / RATE);
+                let start = Instant::now();
+                let slow = pair::ask_all(&list);
+                let middle = Instant::now();
+                let fast = ask_all(&list);
+                let end = Instant::now();
+                let apart = slow.iter().zip(&fast).map(|(a, b)| a.minus(*b).length());
+                let apart = apart.fold(0.0, f64::max);
+                let ms = |time: Duration| time.as_secs_f64() * 1000.0;
+                println!(
+                    "{count:5} numbers: slow {:.2} ms, fast {:.2} ms",
+                    ms(middle - start),
+                    ms(end - middle)
+                );
+                assert!(apart < 1e-6, "the two ways don't agree");
+            }
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -103,7 +124,8 @@ tarang, tones and what is made of them. Try:
   key 5          write the sound of a phone key into out/key.wav
   which          find out which key is in out/key.wav
   all            ask the small mix for all tones, and go back
-  tones FILE     the loudest tones in a sound file";
+  tones FILE     the loudest tones in a sound file
+  race           the slow way against the fast way";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
