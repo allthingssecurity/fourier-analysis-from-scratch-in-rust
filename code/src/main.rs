@@ -5,6 +5,7 @@ mod fast;
 mod mix;
 mod pair;
 mod phone;
+mod picture;
 mod sound;
 mod tuner;
 
@@ -152,6 +153,21 @@ fn run(words: &[&str]) -> Result<(), String> {
                 size(&apart)
             );
         }
+        ["climb"] => {
+            write("out/climb.wav", &picture::climb(200.0, 6000.0, 2.0))?;
+            println!("a climbing tone is in out/climb.wav");
+        }
+        ["picture", file, rest @ ..] => {
+            let piece = rest.first().map_or(Ok(400.0), |x| number(x))? as usize;
+            let columns = picture::columns(&read(file)?, piece.max(2));
+            let high = (600 / columns[0].len()).max(1);
+            picture::draw("out/picture.bmp", &picture::brightness(&columns), 4, high)?;
+            println!(
+                "{} columns with {} numbers each, in out/picture.bmp",
+                columns.len(),
+                columns[0].len()
+            );
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -173,7 +189,9 @@ tarang, tones and what is made of them. Try:
   tuner FILE     the nearest note
   clean FILE 50  take out a hum
   only FILE 300 3400  keep the tones between two borders
-  compare A B    how far apart two sound files are";
+  compare A B    how far apart two sound files are
+  climb          write a climbing tone into out/climb.wav
+  picture FILE   draw a sound file into out/picture.bmp";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
