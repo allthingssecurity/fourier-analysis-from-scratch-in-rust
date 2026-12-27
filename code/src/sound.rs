@@ -49,6 +49,20 @@ pub fn save(path: &str, bytes: &[u8]) -> Result<(), String> {
     fs::write(path, bytes).map_err(|e| format!("{path}: {e}"))
 }
 
+/// Read a sound file: one channel, 16,000 numbers a second, as `write`
+/// makes it. The first 44 bytes are the label.
+pub fn read(path: &str) -> Result<Vec<f64>, String> {
+    let file = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    if file.len() < 44
+        || file[20..28] != [1, 0, 1, 0, 128, 62, 0, 0]
+        || &file[36..40] != b"data"
+    {
+        return Err(format!("{path}: I can only read files like my own"));
+    }
+    let (pairs, _) = file[44..].as_chunks::<2>();
+    Ok(pairs.iter().map(|pair| i16::from_le_bytes(*pair) as f64 / 32_767.0).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,5 +72,16 @@ mod tests {
         let wheel: Vec<f64> =
             (0..8).map(|i| (10.0 * height(i as f64 / 8.0)).round()).collect();
         assert_eq!(wheel, [10.0, 7.0, 0.0, -7.0, -10.0, -7.0, 0.0, 7.0]);
+    }
+
+    #[test]
+    fn a_file_comes_back() {
+        let list = tone(440.0, 0.1);
+        let path = std::env::temp_dir().join("tarang-test.wav");
+        let path = path.to_str().unwrap();
+        write(path, &list).unwrap();
+        let again = read(path).unwrap();
+        assert_eq!(again.len(), list.len());
+        assert!(list.iter().zip(again).all(|(x, y)| (x - y).abs() < 1e-4));
     }
 }

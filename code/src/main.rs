@@ -1,9 +1,11 @@
 //! tarang: sounds, and the tones that are in them.
+mod ask;
 mod mix;
+mod phone;
 mod sound;
 
 use mix::{add, string};
-use sound::{height, tone, write};
+use sound::{height, read, tone, write};
 use std::process::exit;
 
 /// One small tone in eight numbers, rounded to whole numbers.
@@ -40,6 +42,26 @@ fn run(words: &[&str]) -> Result<(), String> {
             write("out/string.wav", &string(number(turns)?, 1.0))?;
             println!("a string is in out/string.wav");
         }
+        ["ask", turns] => {
+            let mix = add(&small(1.0, 10.0), &small(2.0, 5.0));
+            let test = small(number(turns)?, 10.0);
+            let products: Vec<f64> = mix.iter().zip(&test).map(|(x, y)| x * y).collect();
+            println!("mix      {}", row(&mix));
+            println!("test     {}", row(&test));
+            println!("products {}", row(&products));
+            println!("sum      {}", products.iter().sum::<f64>());
+        }
+        ["key", key, rest @ ..] => {
+            let key = key.chars().next().and_then(phone::press);
+            let list = key.ok_or("there is no such key")?;
+            let late = rest.first().map_or(Ok(0.0), |x| number(x))? as usize;
+            write("out/key.wav", &list[late.min(list.len())..])?;
+            println!("the key is in out/key.wav");
+        }
+        ["which"] => {
+            let key = phone::which(&read("out/key.wav")?);
+            println!("that was {key}");
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -50,7 +72,10 @@ tarang, tones and what is made of them. Try:
   small 1        eight numbers for one turn of the wheel
   tone 440       write a tone into out/tone.wav
   mix            add two small tones
-  string 220     write a plucked string into out/string.wav";
+  string 220     write a plucked string into out/string.wav
+  ask 1          multiply the small mix by a test tone and add up
+  key 5          write the sound of a phone key into out/key.wav
+  which          find out which key is in out/key.wav";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
