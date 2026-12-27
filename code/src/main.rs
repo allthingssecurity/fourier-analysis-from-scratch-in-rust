@@ -6,6 +6,7 @@ mod mel;
 mod mix;
 mod pair;
 mod phone;
+mod photo;
 mod picture;
 mod sound;
 mod tuner;
@@ -205,6 +206,30 @@ fn run(words: &[&str]) -> Result<(), String> {
                 columns.len()
             );
         }
+        ["row"] => {
+            let dots = [50.0, 52.0, 56.0, 70.0, 110.0, 150.0, 164.0, 168.0];
+            let answers = photo::ask_row(dots);
+            println!("dots    {}", row(&dots));
+            println!("answers {}", row(&answers));
+            for count in [2, 4] {
+                let few = std::array::from_fn(|k| if k < count { answers[k] } else { 0.0 });
+                println!("back from {count}: {}", row(&photo::back_row(few)));
+            }
+        }
+        ["shrink", file, count] => {
+            let photo = photo::read(file)?;
+            let less = photo::shrink(&photo, number(count)? as usize);
+            let apart =
+                photo.dots.iter().zip(&less.dots).map(|(a, b)| (a - b).abs()).sum::<f64>();
+            let (width, height) = (less.width, less.height);
+            picture::write("out/photo.bmp", width, height, |x, y| {
+                less.dots[y * width + x] / 255.0
+            })?;
+            println!(
+                "a dot is off by {:.1} of 255 on average",
+                apart / photo.dots.len() as f64
+            );
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -230,7 +255,9 @@ tarang, tones and what is made of them. Try:
   climb          write a climbing tone into out/climb.wav
   picture FILE   draw a sound file into out/picture.bmp
   bands          eight bands for the ear
-  mel FILE       draw the mel picture into out/mel.bmp";
+  mel FILE       draw the mel picture into out/mel.bmp
+  row            ask eight dots for eight patterns
+  shrink FILE 10 keep 10 of 64 numbers of a photo";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
