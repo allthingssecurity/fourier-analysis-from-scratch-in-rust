@@ -1,5 +1,6 @@
 //! tarang: sounds, and the tones that are in them.
 mod ask;
+mod clean;
 mod fast;
 mod mix;
 mod pair;
@@ -7,6 +8,7 @@ mod phone;
 mod sound;
 mod tuner;
 
+use clean::size;
 use fast::ask_all;
 use mix::{add, string};
 use pair::{back, loudest};
@@ -130,6 +132,26 @@ fn run(words: &[&str]) -> Result<(), String> {
                 "{turns:.2} turns a second. The nearest note is {name}, with {goal:.2}"
             );
         }
+        ["clean", file, hum] => {
+            let (clean, taken) = clean::without_hum(&read(file)?, number(hum)?);
+            write("out/clean.wav", &clean)?;
+            write("out/taken.wav", &taken)?;
+            println!("the clean sound is in out/clean.wav, the rest in out/taken.wav");
+        }
+        ["only", file, low, high] => {
+            write("out/only.wav", &clean::only(&read(file)?, number(low)?, number(high)?))?;
+            println!("what is left is in out/only.wav");
+        }
+        ["compare", one, other] => {
+            let (one, other) = (read(one)?, read(other)?);
+            let apart: Vec<f64> = one.iter().zip(&other).map(|(x, y)| x - y).collect();
+            println!(
+                "sizes {:.4} and {:.4}, apart {:.4}",
+                size(&one),
+                size(&other),
+                size(&apart)
+            );
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -148,7 +170,10 @@ tarang, tones and what is made of them. Try:
   tones FILE     the loudest tones in a sound file
   race           the slow way against the fast way
   smear          a tone that fits, and one that doesn't
-  tuner FILE     the nearest note";
+  tuner FILE     the nearest note
+  clean FILE 50  take out a hum
+  only FILE 300 3400  keep the tones between two borders
+  compare A B    how far apart two sound files are";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();

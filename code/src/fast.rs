@@ -38,6 +38,16 @@ pub fn ask_all(list: &[f64]) -> Vec<Pair> {
     all
 }
 
+/// Back to the list, the fast way: ask the same question of the ups and of
+/// the sides.
+pub fn back(pairs: &[Pair]) -> Vec<f64> {
+    let n = pairs.len() as f64;
+    let ups: Vec<f64> = pairs.iter().map(|p| p.up).collect();
+    let sides: Vec<f64> = pairs.iter().map(|p| p.side).collect();
+    let (ups, sides) = (ask_all(&ups), ask_all(&sides));
+    ups.iter().zip(sides).map(|(a, b)| (a.up + b.side) / n).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -51,5 +61,12 @@ mod tests {
             assert_eq!(a.len(), b.len());
             assert!(a.iter().zip(&b).all(|(x, y)| x.minus(*y).length() < 1e-9));
         }
+    }
+
+    #[test]
+    fn there_and_back_the_fast_way() {
+        let list = string(220.0, 0.05);
+        let again = back(&ask_all(&list));
+        assert!(list.iter().zip(again).all(|(x, y)| (x - y).abs() < 1e-9));
     }
 }
