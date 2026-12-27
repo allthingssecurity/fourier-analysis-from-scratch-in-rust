@@ -2,6 +2,7 @@
 mod ask;
 mod clean;
 mod fast;
+mod mel;
 mod mix;
 mod pair;
 mod phone;
@@ -13,7 +14,7 @@ use clean::size;
 use fast::ask_all;
 use mix::{add, string};
 use pair::{back, loudest};
-use sound::{RATE, height, read, tone, write};
+use sound::{RATE, height, read, save, tone, write};
 use std::process::exit;
 use std::time::{Duration, Instant};
 use tuner::soften;
@@ -168,6 +169,42 @@ fn run(words: &[&str]) -> Result<(), String> {
                 columns[0].len()
             );
         }
+        ["bands"] => {
+            for [begin, middle, end] in mel::bands(8, 8000.0) {
+                println!("{begin:6.0} {middle:6.0} {end:6.0}");
+            }
+        }
+        ["mel", file] => {
+            let columns = mel::for_a_model(&mel::spectrogram(&read(file)?, 80));
+            let line = |c: &Vec<f64>| {
+                c.iter().map(|x| format!("{x:.6}")).collect::<Vec<_>>().join(" ")
+            };
+            let lines: Vec<String> = columns.iter().map(line).collect();
+            save(
+                "out/mel.txt",
+                lines
+                    .join(
+                        "
+",
+                    )
+                    .as_bytes(),
+            )?;
+            let all = || columns.iter().flatten().copied();
+            let (low, high) =
+                (all().fold(f64::MAX, f64::min), all().fold(f64::MIN, f64::max));
+            let bright =
+                |c: &Vec<f64>| c.iter().map(|x| (x - low) / (high - low)).collect();
+            picture::draw(
+                "out/mel.bmp",
+                &columns.iter().map(bright).collect::<Vec<_>>(),
+                4,
+                5,
+            )?;
+            println!(
+                "{} columns with 80 numbers each, from {low:.2} to {high:.2}",
+                columns.len()
+            );
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -191,7 +228,9 @@ tarang, tones and what is made of them. Try:
   only FILE 300 3400  keep the tones between two borders
   compare A B    how far apart two sound files are
   climb          write a climbing tone into out/climb.wav
-  picture FILE   draw a sound file into out/picture.bmp";
+  picture FILE   draw a sound file into out/picture.bmp
+  bands          eight bands for the ear
+  mel FILE       draw the mel picture into out/mel.bmp";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
