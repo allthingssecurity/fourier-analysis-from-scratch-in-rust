@@ -1,6 +1,8 @@
 //! tarang: sounds, and the tones that are in them.
+mod mix;
 mod sound;
 
+use mix::{add, string};
 use sound::{height, tone, write};
 use std::process::exit;
 
@@ -28,6 +30,16 @@ fn run(words: &[&str]) -> Result<(), String> {
             write("out/tone.wav", &list)?;
             println!("{} numbers in out/tone.wav", list.len());
         }
+        ["mix"] => {
+            let (slow, fast) = (small(1.0, 10.0), small(2.0, 5.0));
+            println!("slow {}", row(&slow));
+            println!("fast {}", row(&fast));
+            println!("mix  {}", row(&add(&slow, &fast)));
+        }
+        ["string", turns] => {
+            write("out/string.wav", &string(number(turns)?, 1.0))?;
+            println!("a string is in out/string.wav");
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -36,7 +48,9 @@ fn run(words: &[&str]) -> Result<(), String> {
 const HELP: &str = "\
 tarang, tones and what is made of them. Try:
   small 1        eight numbers for one turn of the wheel
-  tone 440       write a tone into out/tone.wav";
+  tone 440       write a tone into out/tone.wav
+  mix            add two small tones
+  string 220     write a plucked string into out/string.wav";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
