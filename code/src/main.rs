@@ -5,6 +5,7 @@ mod mix;
 mod pair;
 mod phone;
 mod sound;
+mod tuner;
 
 use fast::ask_all;
 use mix::{add, string};
@@ -12,6 +13,7 @@ use pair::{back, loudest};
 use sound::{RATE, height, read, tone, write};
 use std::process::exit;
 use std::time::{Duration, Instant};
+use tuner::soften;
 
 /// One small tone in eight numbers, rounded to whole numbers.
 fn small(turns: f64, loud: f64) -> Vec<f64> {
@@ -109,6 +111,25 @@ fn run(words: &[&str]) -> Result<(), String> {
                 assert!(apart < 1e-6, "the two ways don't agree");
             }
         }
+        ["smear"] => {
+            for turns in [10.0, 10.5] {
+                let list: Vec<f64> =
+                    (0..64).map(|i| height(turns * i as f64 / 64.0)).collect();
+                for (name, list) in [("hard", list.clone()), ("soft", soften(&list))] {
+                    let pairs = ask_all(&list);
+                    let loud =
+                        pairs[6..=15].iter().map(|p| format!("{:.3}", p.length() / 32.0));
+                    println!("{turns:4} {name}: {}", loud.collect::<Vec<_>>().join(" "));
+                }
+            }
+        }
+        ["tuner", file] => {
+            let turns = tuner::pitch(&read(file)?);
+            let (name, goal) = tuner::note(turns);
+            println!(
+                "{turns:.2} turns a second. The nearest note is {name}, with {goal:.2}"
+            );
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -125,7 +146,9 @@ tarang, tones and what is made of them. Try:
   which          find out which key is in out/key.wav
   all            ask the small mix for all tones, and go back
   tones FILE     the loudest tones in a sound file
-  race           the slow way against the fast way";
+  race           the slow way against the fast way
+  smear          a tone that fits, and one that doesn't
+  tuner FILE     the nearest note";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
