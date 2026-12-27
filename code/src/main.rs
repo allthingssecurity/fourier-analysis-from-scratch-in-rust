@@ -1,12 +1,15 @@
 //! tarang: sounds, and the tones that are in them.
 mod ask;
 mod mix;
+mod pair;
 mod phone;
 mod sound;
 
 use mix::{add, string};
-use sound::{height, read, tone, write};
+use pair::{ask_all, back, loudest};
+use sound::{RATE, height, read, tone, write};
 use std::process::exit;
+use std::time::Instant;
 
 /// One small tone in eight numbers, rounded to whole numbers.
 fn small(turns: f64, loud: f64) -> Vec<f64> {
@@ -62,6 +65,29 @@ fn run(words: &[&str]) -> Result<(), String> {
             let key = phone::which(&read("out/key.wav")?);
             println!("that was {key}");
         }
+        ["all"] => {
+            let mix = add(&small(1.0, 10.0), &small(2.0, 5.0));
+            let pairs = ask_all(&mix);
+            for (turns, pair) in pairs.iter().enumerate() {
+                let short = |x: f64| (x * 10.0).round() / 10.0 + 0.0;
+                let (up, side) = (short(pair.up), short(pair.side));
+                println!(
+                    "{turns} turns: up {up:5.1}, side {side:5.1}, loud {:.1}",
+                    pair.length() / 4.0
+                );
+            }
+            println!("back: {}", row(&back(&pairs)));
+        }
+        ["tones", file] => {
+            let list = read(file)?;
+            let start = Instant::now();
+            let pairs = ask_all(&list);
+            let time = start.elapsed().as_secs_f64();
+            println!("{} numbers, {:.4} s", list.len(), time);
+            for (turns, loud) in loudest(&pairs, list.len() as f64 / RATE, 5) {
+                println!("{turns:7.1} turns a second, loudness {loud:.3}");
+            }
+        }
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -75,7 +101,9 @@ tarang, tones and what is made of them. Try:
   string 220     write a plucked string into out/string.wav
   ask 1          multiply the small mix by a test tone and add up
   key 5          write the sound of a phone key into out/key.wav
-  which          find out which key is in out/key.wav";
+  which          find out which key is in out/key.wav
+  all            ask the small mix for all tones, and go back
+  tones FILE     the loudest tones in a sound file";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();

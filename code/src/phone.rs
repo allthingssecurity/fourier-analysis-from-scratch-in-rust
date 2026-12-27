@@ -43,4 +43,11 @@ mod tests {
         }
         assert!(press('x').is_none());
     }
+
+    #[test]
+    fn it_does_not_matter_when_the_key_begins() {
+        for late in 0..40 {
+            assert_eq!(which(&press('5').unwrap()[late..]), '5');
+        }
+    }
 }

@@ -1,18 +1,11 @@
 //! The question of the book: how much of this tone is in the list?
-use crate::sound::{RATE, height};
-
-/// Multiply the list by a test tone, number by number, and add up.
-/// The test tone makes `turns` turns over the whole list.
-pub fn sum(list: &[f64], turns: f64) -> f64 {
-    let n = list.len() as f64;
-    let products = list.iter().enumerate();
-    products.map(|(i, x)| x * height(turns * i as f64 / n)).sum()
-}
+use crate::pair::ask;
+use crate::sound::RATE;
 
 /// The loudness of a tone with so many turns a second.
 pub fn how_loud(list: &[f64], per_second: f64) -> f64 {
     let n = list.len() as f64;
-    2.0 * sum(list, per_second * n / RATE) / n
+    2.0 * ask(list, per_second * n / RATE).length() / n
 }
 
 #[cfg(test)]
