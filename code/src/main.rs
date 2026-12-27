@@ -1,6 +1,7 @@
 //! tarang: sounds, and the tones that are in them.
 mod ask;
 mod clean;
+mod everyday;
 mod fast;
 mod mel;
 mod mix;
@@ -230,6 +231,20 @@ fn run(words: &[&str]) -> Result<(), String> {
                 apart / photo.dots.len() as f64
             );
         }
+        ["pulse", beats] => {
+            let list = everyday::finger(number(beats)?);
+            println!("{:.0} beats a minute", everyday::pulse(&list));
+        }
+        ["send", word] => {
+            let list = everyday::send(word);
+            write("out/word.wav", &list)?;
+            println!(
+                "{} letters in {:.2} s, in out/word.wav",
+                word.len(),
+                list.len() as f64 / RATE
+            );
+        }
+        ["receive"] => println!("{}", everyday::receive(&read("out/word.wav")?)),
         _ => println!("{HELP}"),
     }
     Ok(())
@@ -257,7 +272,10 @@ tarang, tones and what is made of them. Try:
   bands          eight bands for the ear
   mel FILE       draw the mel picture into out/mel.bmp
   row            ask eight dots for eight patterns
-  shrink FILE 10 keep 10 of 64 numbers of a photo";
+  shrink FILE 10 keep 10 of 64 numbers of a photo
+  pulse 72       find a heartbeat in shaky readings
+  send WORD      eight tones at once, into out/word.wav
+  receive        read the word again";
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
